@@ -827,7 +827,10 @@
     const shade = (c, k) => { const v = U.rgb(c); return '#' + v.map((x) => Math.max(0, Math.min(255, Math.round(x * k))).toString(16).padStart(2, '0')).join(''); };
     const top = A.top, topD = shade(A.top, 0.82), bot = A.bottom, skin = A.skin, skinD = shade(A.skin, 0.86);
     const shoe = A.shoe || '#3a2a1e', rolled = A.sleeves === 'rolled', gloves = A.gloves;
+    // proportions des visiteurs : entrejambe à 46 % de la taille, épaules à 80 %, tête ≈ 13 %
+    const DY = 0.064, LK = 1.485, HS = 0.69, HP = 0.3; // allongement des jambes, échelle de la tête autour du menton
     const body = new MB();
+    body.push().t(0, DY, 0); // tout le haut du corps monte de l'allongement des jambes
 
     /* ---- bassin et pantalon (haut des jambes, fixe) ---- */
     body.material('cloth').col(bot);
@@ -910,7 +913,8 @@
 
     /* ---- cou et tête ---- */
     body.material('plain').col(skin);
-    body.push().t(0, 0.283, 0).cyl(0.0145, 0.0135, 0.034, 10).pop();
+    body.push().t(0, 0.283, 0).cyl(0.0145, 0.0135, 0.03, 10).pop();
+    body.push().t(0, HP, 0).s(HS).t(0, -HP, 0); // tête à l'échelle d'un visiteur
     body.push().t(0, 0.342, 0).sphere(0.0405, 0.044, 0.0425, 16, 10).pop();                 // crâne
     body.push().t(0, 0.322, 0.008).sphere(f ? 0.029 : 0.032, 0.024, 0.03, 12, 7).pop();      // mâchoire
     body.push().t(0, 0.305, 0.022).sphere(0.012, 0.009, 0.01, 8, 5).pop();                   // menton
@@ -976,6 +980,8 @@
       body.material('cloth').col('#e3d3b4').push().t(0, 0.282, -0.003).loft([{ p: [0, 0, 0], ry: 0.038, rz: 0.03 }, { p: [0, 0.012, 0], ry: 0.03, rz: 0.026 }], 14, { caps: false }).pop();
     }
 
+    body.pop(); // fin de la tête
+
     /* ---- accessoires ---- */
     if (A.acc === 'radio') { body.material('plain').col('#2b2b2b').push().t(0.04, 0.155, 0.02).box(0.014, 0.03, 0.01).pop(); body.col('#111').push().t(0.044, 0.185, 0.02).cyl(0.002, 0.002, 0.018, 4).pop(); }
     if (A.acc === 'bag') {
@@ -1000,24 +1006,32 @@
       body.col('#4b3a26'); for (const sx of [-1, 1]) body.tube([[sx * 0.026, 0.282, -0.012], [sx * 0.03, 0.27, 0.034], [sx * 0.03, 0.22, 0.037], [sx * 0.028, 0.19, 0.031]], 0.004, 0.004, 5);
     }
     if (A.acc === 'glasses') {
+      body.push().t(0, HP, 0).s(HS).t(0, -HP, 0);
       body.material('metal').col('#1f1f1f');
       for (const sx of [-1, 1]) { body.push().t(sx * 0.0155, 0.343, 0.0445).rx(Math.PI / 2).cyl(0.0105, 0.0105, 0.002, 14, false).pop(); body.push().t(sx * 0.037, 0.345, 0.02).box(0.002, 0.002, 0.044).pop(); }
       body.push().t(0, 0.345, 0.045).box(0.01, 0.0018, 0.0018).pop();
       body.material('glass').col('#cfe2ea'); for (const sx of [-1, 1]) body.push().t(sx * 0.0155, 0.343, 0.0445).rx(Math.PI / 2).cyl(0.0098, 0.0098, 0.001, 14, 'both').pop();
+      body.pop();
     }
+
+    body.pop(); // fin du haut du corps
 
     /* ---- jambe (repère de la hanche, vers -y) ---- */
     const leg = new MB();
+    leg.push().s(1, LK, 1);
     leg.material('cloth').col(bot).tube([[0, 0.004, 0], [0, -0.04, 0.002], [0, -0.075, 0.003], [0, -0.11, 0], [0, -0.132, -0.002]], f ? 0.0225 : 0.024, f ? 0.0135 : 0.0145, 10);
     leg.col(shade(bot, 0.88)).push().t(0, -0.075, 0.019).sphere(0.008, 0.006, 0.004, 6, 3).pop(); // genou
     if (A.cargo) leg.col(shade(bot, 0.85)).push().t(0, -0.05, 0).rz(0).t(0.021, 0, 0).box(0.006, 0.026, 0.02).pop();
+    leg.pop();
     // chaussure : tige, semelle, bout arrondi
+    leg.push().t(0, -DY, 0);
     leg.material('plain').col(shoe);
     if (A.boots) leg.push().t(0, -0.138, -0.001).cyl(0.0165, 0.016, 0.03, 10).pop();
     leg.push().t(0, -0.143, 0.004).sphere(0.0158, 0.012, 0.022, 10, 6).pop();
     leg.push().t(0, -0.146, 0.022).sphere(0.0148, 0.0095, 0.018, 10, 6).pop();
     leg.col(A.sole || '#1d1814').push().t(0, -0.155, 0.011).box(0.032, 0.005, 0.068).pop();
     if (A.laces) leg.col('#f2efe6').push().t(0, -0.137, 0.022).rx(-0.6).box(0.012, 0.003, 0.014).pop();
+    leg.pop();
 
     const arm = new MB();
     armInto(arm);
@@ -1034,8 +1048,10 @@
     board.material('wood').col('#9a7348').push().t(0, -0.13, 0.034).rx(-1.0).box(0.06, 0.004, 0.08).pop();
     board.material('plain').col('#f4f1e6').push().t(0, -0.127, 0.035).rx(-1.0).box(0.05, 0.002, 0.065).pop();
     board.material('metal').col('#9a9c9e').push().t(0, -0.104, 0.05).rx(-1.0).box(0.024, 0.006, 0.01).pop();
-    return { body: body.finish(), leg: leg.finish(), arm: arm.finish(), hammer: hammer.finish(), kit: kit.finish(), board: board.finish(), sh };
+    // hip : pivot des jambes ; shY : pivot du bras droit ; top : sommet de la tête (sans chapeau)
+    return { body: body.finish(), leg: leg.finish(), arm: arm.finish(), hammer: hammer.finish(), kit: kit.finish(), board: board.finish(), sh, hip: 0.15 + DY, shY: 0.272 + DY, top: HP + DY + (0.386 - HP) * HS };
   };
+  G.AVATAR_SCALE = 0.9; // même taille qu'un visiteur adulte (0,38)
 
   /* ------------------------------------------------------------------
      Hélicoptère de livraison (avant vers +x) et caisse

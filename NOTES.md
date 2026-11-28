@@ -217,7 +217,12 @@ La grille des cases reste la règle du jeu (placement, chemins, collisions), mai
 
 - Toujours dessinés en code (`G.avatarMeshes`), mais plus détaillés : torse modelé (taille, poitrine, épaules arrondies), bras en deux segments avec mains (paume, doigts, pouce), jambes avec genoux, chaussures à semelle (bottes ou baskets), visage (yeux avec iris et pupille, paupières, sourcils, cils, nez, bouche, oreilles, menton).
 - Tenues : poches à rabat, pattes d'épaule et insigne (garde), gilet et sacoche (paléontologue), blouse longue ouverte à revers et stéthoscope (vétérinaire), bretelles de sac à dos et bandana (aventurier·ère), lunettes (scientifique), combinaison à fermeture éclair, écussons, gants, col fourré et lunettes d'aviateur (pilote). Coiffures : queue-de-cheval, chignon, cheveux longs.
-- Mêmes points d'attache qu'avant (hanches, épaule droite, main) : les animations et les outils tenus n'ont pas changé.
+- Proportions et taille d'un visiteur (0,38 de haut, `G.AVATAR_SCALE`) : entrejambe à 46 % de la taille, épaules à 80 %, tête d'environ 13 %. Les jambes sont allongées et la tête réduite autour du menton dans `G.avatarMeshes`, qui renvoie les pivots (`hip`, `shY`) et le sommet de la tête (`top`) utilisés par le rendu de l'avatar, des vétérinaires et des vignettes.
+
+## Vêtements des visiteurs
+
+- Les six modèles Meshy de visiteurs ont des vêtements fixes dans leur texture. Le shader (matériau 16) les recolore : chaque visiteur reçoit un haut (20 couleurs) et un bas (12 couleurs) tirés de son numéro (`R.personTint`), appliqués selon la hauteur du sommet (haut entre 50 % et 80 % de la taille, bas entre 8 % et 48 %) en gardant les plis et les ombres de la texture.
+- La peau n'est protégée que sur les bras et le bas des jambes (un tronc beige reste un vêtement), et les cheveux longs sombres dans le dos gardent leur couleur.
 
 ## Technique
 

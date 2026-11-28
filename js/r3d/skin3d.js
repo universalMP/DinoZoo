@@ -96,10 +96,16 @@
     if (M.tex) { const img = new Image(); img.onload = () => { pm.tex = mesh.tex = G.texture(gl, img); }; img.src = M.tex; }
     return pm;
   };
-  /* Légère variation de teinte par visiteur (les vêtements de la texture sont fixes). */
-  const TINTS = [];
-  for (let i = 0; i < 16; i++) { const h = (i * 0.618) % 1; TINTS.push([0.9 + 0.14 * Math.abs(Math.sin(h * 6.3)), 0.9 + 0.12 * Math.abs(Math.sin(h * 6.3 + 2)), 0.88 + 0.14 * Math.abs(Math.sin(h * 6.3 + 4)), 0]); }
-  R.personTint = function (v) { return TINTS[(v * 7 + (v >> 4)) % TINTS.length]; };
+  /* Couleurs des vêtements de chaque visiteur : un haut et un bas tirés de deux palettes
+     (le shader recolore les vêtements de la texture et garde la peau). */
+  const TOPS = ['#c0392b', '#e67e22', '#f1c40f', '#27ae60', '#16a085', '#2980b9', '#1f3a68', '#8e44ad', '#d35d8c', '#ecf0f1', '#2c3e50', '#7f8c8d', '#a0522d', '#6b8e23', '#e8b4b8', '#5dade2', '#f5e6c8', '#b03a2e', '#117a65', '#d4ac0d'];
+  const BOTS = ['#2e4a7d', '#3b5998', '#1c2833', '#4d5656', '#7d6b4f', '#c2b280', '#5d4037', '#556b2f', '#f2f3f4', '#34495e', '#6e2c00', '#283747'];
+  const rgbF = (h) => [parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255];
+  const TOPC = TOPS.map(rgbF), BOTC = BOTS.map(rgbF);
+  R.personTint = function (v) {
+    const a = (v * 2654435761) >>> 0;
+    return { bot: BOTC[(a >>> 8) % BOTC.length], top: TOPC[(a >>> 16) % TOPC.length] };
+  };
   /* Silhouette prête pour ce visiteur (ou null : visiteur procédural). */
   R.personVariant = function (v, child) {
     const list = child ? G.PEOPLE.child : G.PEOPLE.adult;
@@ -112,7 +118,8 @@
   R.addPerson = function (pm, m, legA, legB, armA, armB, tint) {
     const need = (pm.count + 1) * G.INST_FLOATS;
     if (!pm.data || pm.data.length < need) { const d = new Float32Array(Math.max(64 * G.INST_FLOATS, need * 2)); if (pm.data) d.set(pm.data); pm.data = d; }
-    this.writeInst(pm.data, pm.count++, m, tint || [1, 1, 1, 0], [legA, legB, armA], [armB, 0, 0], [0, 0, 0]);
+    const bot = tint ? tint.bot : [1, 1, 1], top = tint ? tint.top : [1, 1, 1];
+    this.writeInst(pm.data, pm.count++, m, [bot[0], bot[1], bot[2], 0], [legA, legB, armA], [armB, 0, 0], top);
   };
   R.endPeople = function () {
     for (const pm of (this.peopleCache || new Map()).values()) if (pm && pm.data) G.setInstances(this.gl, pm.mesh, pm.data, pm.count);

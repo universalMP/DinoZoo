@@ -130,12 +130,13 @@ DZ.G = DZ.G || {};
     ${inst ? 'in vec4 iM0; in vec4 iM1; in vec4 iM2; in vec4 iM3; in vec4 iTint; in vec3 iS1; in vec3 iS2; in vec3 iS3; in vec2 aUV; in vec4 aW; uniform float uPeople, uHip, uShoulder;' : 'in vec2 aUV; in vec4 aJ; in vec4 aW; uniform mat4 uBones[32]; uniform float uSkin;'}
     uniform mat4 uModel, uVP, uLightVP;
     uniform float uTime, uWind;
-    out vec3 vPos; out vec3 vNor; out vec4 vCol; out vec3 vLocal; out vec4 vLight; out vec2 vUv;
+    out vec3 vPos; out vec3 vNor; out vec4 vCol; out vec3 vLocal; out vec4 vLight; out vec2 vUv; out vec3 vCol2;
     void main() {
       mat4 Mo = uModel;
       vec3 col = aCol.rgb;
       float mat = floor(aCol.a * 15.0 + 0.5);
       float phase = 0.0;
+      vCol2 = vec3(0.0);
       ${inst ? `
       Mo = uModel * mat4(iM0, iM1, iM2, iM3);
       phase = iTint.a;
@@ -173,7 +174,8 @@ DZ.G = DZ.G || {};
         q = vec2(p.y - uShoulder, p.z);
         p.yz = vec2(uShoulder + q.x * c - q.y * s, q.x * s + q.y * c);
         nrm.yz = vec2(nrm.y * c - nrm.z * s, nrm.y * s + nrm.z * c);
-        col = iTint.rgb;
+        // couleurs du bas (iTint) et du haut (iS3) propres à ce visiteur
+        col = iTint.rgb; vCol2 = iS3; mat = 16.0;
       }` : ''}
       if (mat == 7.0 || mat == 15.0) {
         float h = max(p.y, 0.0);
@@ -193,7 +195,7 @@ DZ.G = DZ.G || {};
   const LIT_FS = `#version 300 es
     precision highp float;
     precision highp sampler2DShadow;
-    in vec3 vPos; in vec3 vNor; in vec4 vCol; in vec3 vLocal; in vec4 vLight; in vec2 vUv;
+    in vec3 vPos; in vec3 vNor; in vec4 vCol; in vec3 vLocal; in vec4 vLight; in vec2 vUv; in vec3 vCol2;
     uniform sampler2D uTex;
     uniform vec3 uSunDir, uSunCol, uSkyCol, uGroundCol, uFogCol, uCam, uLightCol, uTint;
     uniform vec2 uFog;
@@ -227,6 +229,23 @@ DZ.G = DZ.G || {};
         if (mat == 15.0 && tx.a < 0.45) discard; // feuillage sur cartes : découpe du contour des feuilles
         col *= tx.rgb;
         spec = mat == 15.0 ? 0.04 : 0.16; shin = 22.0;
+      }
+      else if (mat == 16.0) { // visiteur réaliste : vêtements recolorés, peau et cheveux gardés
+        vec3 c = texture(uTex, vUv).rgb;
+        float h = vLocal.y / 0.38;
+        float mx = max(c.r, max(c.g, c.b)), mn = min(c.r, min(c.g, c.b));
+        float sat = (mx - mn) / max(mx, 1e-3), lum = dot(c, vec3(0.299, 0.587, 0.114));
+        float skin = step(c.b, c.g) * step(c.g, c.r) * smoothstep(0.06, 0.16, c.r - c.b) * (1.0 - smoothstep(0.6, 0.8, sat)) * smoothstep(0.28, 0.42, mx);
+        float top = smoothstep(0.49, 0.53, h) * (1.0 - smoothstep(0.79, 0.83, h));
+        float bot = smoothstep(0.07, 0.1, h) * (1.0 - smoothstep(0.46, 0.5, h));
+        // la peau n'est cherchée que sur les bras (hors du tronc) et le bas des jambes : un tronc beige reste un vêtement
+        skin *= max(smoothstep(0.04, 0.05, abs(vLocal.x)) * top, (1.0 - smoothstep(0.24, 0.3, h)) * bot);
+        // cheveux longs dans le dos : zone étroite derrière la tête, teintes sombres gardées
+        float hair = smoothstep(0.64, 0.68, h) * (1.0 - smoothstep(0.03, 0.04, abs(vLocal.x))) * smoothstep(0.0, -0.008, vLocal.z) * (1.0 - smoothstep(0.2, 0.32, lum));
+        float m = max(top, bot) * (1.0 - skin) * (1.0 - hair) * smoothstep(0.06, 0.14, lum);
+        vec3 tgt = top > bot ? vCol2 : vCol.rgb;
+        col = mix(c, tgt * (0.3 + 1.45 * lum), m);
+        spec = 0.12; shin = 20.0;
       }
       else if (mat == 1.0) { // peau écailleuse
         vec3 q = vLocal * 26.0;

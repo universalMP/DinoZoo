@@ -1198,12 +1198,12 @@
       if (!g.transfers.length) return;
       if (!this.vetM) {
         const M = G.avatarMeshes(2, 'f');
-        this.vetM = { sh: M.sh };
+        this.vetM = { sh: M.sh, hip: M.hip, shY: M.shY, top: M.top };
         for (const k of ['body', 'leg', 'arm', 'kit']) this.vetM[k] = G.upload(this.gl, M[k]);
         const gun = new G.MB(); gun.material('metal').col('#3a4046').push().t(0, -0.13, 0.03).box(0.016, 0.016, 0.12).pop(); gun.material('plain').col('#d8a040').push().t(0, -0.13, 0.09).box(0.01, 0.01, 0.02).pop();
         this.vetM.gun = G.upload(this.gl, gun.finish());
       }
-      const A = this.vetM, S = 1.3;
+      const A = this.vetM, S = G.AVATAR_SCALE;
       for (const tr of g.transfers) {
         const v = tr.vet;
         if (!v) continue;
@@ -1216,14 +1216,14 @@
         if (run) M4.rotX(root, 0.14); else if (crouch) M4.rotX(root, 0.25);
         parts.push([A.body, root]);
         const legAmp = walking ? (run ? 0.9 : 0.55) : 0;
-        for (const sd of [-1, 1]) { const lm = M4.copy(root); M4.translate(lm, sd * 0.026, 0.15, 0); M4.rotX(lm, Math.sin(ph) * legAmp * sd - crouch * 0.5); parts.push([A.leg, lm]); }
+        for (const sd of [-1, 1]) { const lm = M4.copy(root); M4.translate(lm, sd * 0.026, A.hip, 0); M4.rotX(lm, Math.sin(ph) * legAmp * sd - crouch * 0.5); parts.push([A.leg, lm]); }
         let armX = walking ? Math.sin(ph) * legAmp * 0.8 : -0.4, tool = null;
         if (v.act === 'aim' && !walking) { armX = -1.55 + Math.sin(v.anim * 2) * 0.02; tool = A.gun; }
         else if (crouch) { armX = -1.15 + Math.sin(v.anim * 4) * 0.12; tool = A.kit; }
-        const am = M4.copy(root); M4.translate(am, A.sh + 0.006, 0.272, 0); M4.rotZ(am, 0.14); M4.rotX(am, armX);
+        const am = M4.copy(root); M4.translate(am, A.sh + 0.006, A.shY, 0); M4.rotZ(am, 0.14); M4.rotX(am, armX);
         parts.push([A.arm, am]);
         if (tool) parts.push([tool, am]);
-        this.vetPos.push({ x: v.x, y: gy, z: v.y, head: gy + 0.43 * S, tr });
+        this.vetPos.push({ x: v.x, y: gy, z: v.y, head: gy + (A.top + 0.03) * S, tr });
       }
     }
 
@@ -1260,10 +1260,10 @@
       if (!this.avM || this.avM.key !== key) {
         if (this.avM) for (const k of ['body', 'leg', 'arm', 'hammer', 'kit', 'board']) G.free(this.gl, this.avM[k]);
         const M = G.avatarMeshes(pl.avatar, pl.gender);
-        this.avM = { key, sh: M.sh };
+        this.avM = { key, sh: M.sh, hip: M.hip, shY: M.shY, top: M.top };
         for (const k of ['body', 'leg', 'arm', 'hammer', 'kit', 'board']) this.avM[k] = G.upload(this.gl, M[k]);
       }
-      const A = this.avM, S = 1.35;
+      const A = this.avM, S = G.AVATAR_SCALE;
       const walking = p.state === 'walk', act = p.state === 'work' && p.cur ? p.cur.act : null;
       const run = walking && p.speed > 4.2;
       const ph = p.phase;
@@ -1276,17 +1276,17 @@
       else if (crouch) M4.rotX(root, 0.25);
       parts.push([A.body, root]);
       const legAmp = walking ? (run ? 0.9 : 0.55) : 0;
-      for (const sd of [-1, 1]) { const lm = M4.copy(root); M4.translate(lm, sd * 0.026, 0.15, 0); M4.rotX(lm, Math.sin(ph) * legAmp * sd - crouch * 0.5); parts.push([A.leg, lm]); }
+      for (const sd of [-1, 1]) { const lm = M4.copy(root); M4.translate(lm, sd * 0.026, A.hip, 0); M4.rotX(lm, Math.sin(ph) * legAmp * sd - crouch * 0.5); parts.push([A.leg, lm]); }
       let armX = walking ? Math.sin(ph) * legAmp * 0.8 : Math.sin(t * 1.3) * 0.03, armZ = 0.14, tool = null;
       if (act === 'build' || act === 'demolish') { const k = Math.pow(Math.max(0, Math.sin(p.anim * 7.5)), 0.6); armX = -2.3 + k * 1.3; tool = A.hammer; }
       else if (act === 'treat') { armX = -1.15 + Math.sin(p.anim * 4) * 0.12; tool = A.kit; }
       else if (act === 'care') { armX = -1.25 + Math.sin(p.anim * 5) * 0.2; }
       else if (act === 'receive') { armX = -2.85; armZ = 0.45 + Math.sin(p.anim * 9) * 0.35; }
       else if (!walking) { armX = -0.75; tool = A.board; }
-      const am = M4.copy(root); M4.translate(am, A.sh + 0.006, 0.272, 0); M4.rotZ(am, armZ); M4.rotX(am, armX);
+      const am = M4.copy(root); M4.translate(am, A.sh + 0.006, A.shY, 0); M4.rotZ(am, armZ); M4.rotX(am, armX);
       parts.push([A.arm, am]);
       if (tool) parts.push([tool, am]);
-      this.avatarPos = { x: p.x, y: gy, z: p.y, head: gy + 0.43 * S };
+      this.avatarPos = { x: p.x, y: gy, z: p.y, head: gy + (A.top + 0.03) * S };
       if (act === 'build' && g.speed && Math.random() < 0.08) this.addP({ k: 'spark', x: p.x + p.dirX * 0.35, y: gy + 0.25, z: p.y + p.dirY * 0.35, vx: (Math.random() - 0.5) * 0.4, vy: 0.6, vz: (Math.random() - 0.5) * 0.4, life: 0, max: 0.5, s: 0.08 });
     }
 
@@ -1622,14 +1622,14 @@
       const M = G.avatarMeshes(i, gender);
       const meshes = ['body', 'arm', 'leg', 'board'].reduce((o, k) => { o[k] = G.upload(this.gl, M[k]); return o; }, {});
       const c = this.renderThumb(w, h, (aspect) => {
-        const eye = [0.13, 0.3, 0.52];
-        const view = M4.lookAt(eye, [0, 0.22, 0], [0, 1, 0]);
+        const eye = [0.17, 0.3, 0.72];
+        const view = M4.lookAt(eye, [0, 0.235, 0], [0, 1, 0]);
         const vp = M4.mul(M4.persp(0.62 / Math.min(1, aspect), aspect, 0.05, 10), view);
         return { vp, eye, draw: (prog) => {
           const root = M4.create(); M4.rotY(root, 0.55);
           this.drawMesh(prog, meshes.body, root);
-          for (const sd of [-1, 1]) { const lm = M4.copy(root); M4.translate(lm, sd * 0.026, 0.15, 0); this.drawMesh(prog, meshes.leg, lm); }
-          const am = M4.copy(root); M4.translate(am, M.sh + 0.006, 0.272, 0); M4.rotZ(am, 0.14); M4.rotX(am, -0.75);
+          for (const sd of [-1, 1]) { const lm = M4.copy(root); M4.translate(lm, sd * 0.026, M.hip, 0); this.drawMesh(prog, meshes.leg, lm); }
+          const am = M4.copy(root); M4.translate(am, M.sh + 0.006, M.shY, 0); M4.rotZ(am, 0.14); M4.rotX(am, -0.75);
           this.drawMesh(prog, meshes.arm, am); this.drawMesh(prog, meshes.board, am);
         } };
       });
